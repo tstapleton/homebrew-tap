@@ -50,13 +50,14 @@ jobs:
             exit 1
           fi
 
-      # Until drift's first release replaces the placeholder, the source URL
-      # 404s: skip the online URL check, the build, and the test instead of failing.
+      # An all-zeros sha256 means url points at a release that doesn't exist
+      # yet (it 404s): skip the online URL check, the build, and the test
+      # instead of failing, until drift's release job writes the real hash.
       - name: Check for placeholder sha256
         id: placeholder
         run: |
           if grep -qE '^  sha256 "0{64}"$' Formula/drift.rb; then
-            echo "::notice file=Formula/drift.rb::sha256 is the all-zeros placeholder; auditing offline and skipping build and test until drift's first release."
+            echo "::notice file=Formula/drift.rb::sha256 is the all-zeros placeholder; auditing offline and skipping build and test until a drift release writes the real hash."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"

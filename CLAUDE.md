@@ -16,7 +16,7 @@ So:
 - `Formula/drift.rb` must keep exactly one `url "..."` line and exactly one `sha256 "..."` line, each indented exactly two spaces, with nothing after the closing quote (no trailing comment). Don't add a `resource`, `head`, or `stable do` block that has its own `url`/`sha256` at two-space indentation, and don't rename or move the file.
 - `main` must accept direct pushes from that token. Never add a branch rule or ruleset that requires pull requests, status checks, or signed commits on `main`.
 - Don't hand-edit `url` or `sha256`. Edit the formula only to change how drift builds or is tested.
-- The `sha256` all-zeros placeholder is there until drift's first release (v0.1.0). While it's present, the source URL 404s, so CI audits without `--online` and skips the build and test. Locally, `brew audit --online` fails with "source URL ... is not reachable (HTTP status code 404)" until then; that's expected.
+- If `sha256` is ever reset to the all-zeros placeholder (for example, to point `url` at a tag that isn't released yet), CI audits without `--online` and skips the build and test until a release writes the real hash. The online audit would fail then anyway, with "source URL ... is not reachable (HTTP status code 404)".
 
 CI checks the first rule (the "Check release-job contract" step in `.github/workflows/tests.yml`).
 
@@ -28,16 +28,6 @@ CI checks the first rule (the "Check release-job contract" step in `.github/work
 
 ## Before calling anything done
 
-Tap this checkout (`ln -s ~/code/tstapleton/homebrew-tap "$(brew --repository)/Library/Taps/tstapleton/homebrew-tap"` if it isn't tapped yet), then:
+Run `brew style Formula/drift.rb`; it works on a path, with no tap needed.
 
-```sh
-brew style tstapleton/tap
-brew audit --strict --online tstapleton/tap/drift
-```
-
-Once `sha256` is real, also:
-
-```sh
-brew install --build-from-source tstapleton/tap/drift
-brew test tstapleton/tap/drift
-```
+`brew audit`, the build, and `brew test` run in CI on every push and pull request. Running them locally needs a tapped formula, and Tom's installed `tstapleton/tap` is a separate clone of GitHub, not this checkout. Don't change Homebrew's taps or install anything; give Tom the commands to run instead.

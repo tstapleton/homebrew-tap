@@ -27,4 +27,4 @@ Don't edit `url` or `sha256` by hand. Edit `Formula/drift.rb` only to change how
 
 ## CI
 
-On every push and pull request, CI runs on macOS (Apple Silicon): `brew style`, `brew audit --strict --online`, then a build from source and `brew test`. While `sha256` is the all-zeros placeholder (before drift's first release), the source URL doesn't exist yet, so the audit runs without `--online` and the build and test steps are skipped.
+On every push and pull request, CI runs on macOS (Apple Silicon): `brew style`, `brew audit --strict --online`, then a build from source and `brew test`. If `sha256` is ever the all-zeros placeholder (pointing at a release that doesn't exist yet), the audit runs without `--online` and the build and test steps are skipped.
