@@ -1,0 +1,77 @@
+# Based on the workflow `brew tap-new` generates, without bottle building or
+# publishing: this tap ships source-only formulae.
+name: brew test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash -xeuo pipefail {0}
+
+jobs:
+  test:
+    # macos-26 runners are Apple Silicon (arm64).
+    runs-on: macos-26
+    permissions:
+      contents: read
+    steps:
+      # Also checks out this repo and taps it as tstapleton/tap.
+      - name: Set up Homebrew
+        id: set-up-homebrew
+        uses: Homebrew/actions/setup-homebrew@61b401267256bb9c047d6d1481b176d5772a0ba7 # 2026.11.23.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cache Homebrew Bundler RubyGems
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.set-up-homebrew.outputs.gems-path }}
+          key: ${{ runner.os }}-rubygems-${{ steps.set-up-homebrew.outputs.gems-hash }}
+          restore-keys: ${{ runner.os }}-rubygems-
+
+      # drift's release job rewrites these two lines with sed, so each must
+      # appear exactly once in exactly this form. See CLAUDE.md.
+      - name: Check release-job contract
+        run: |
+          url_lines=$(grep -cE '^  url ".*"$' Formula/drift.rb || true)
+          sha_lines=$(grep -cE '^  sha256 ".*"$' Formula/drift.rb || true)
+          if [[ "$url_lines" != 1 || "$sha_lines" != 1 ]]; then
+            echo "::error file=Formula/drift.rb::Expected exactly one '  url \"...\"' line and one '  sha256 \"...\"' line; found $url_lines and $sha_lines."
+            exit 1
+          fi
+
+      # Until drift's first release replaces the placeholder, the source URL
+      # 404s: skip the online URL check, the build, and the test instead of failing.
+      - name: Check for placeholder sha256
+        id: placeholder
+        run: |
+          if grep -qE '^  sha256 "0{64}"$' Formula/drift.rb; then
+            echo "::notice file=Formula/drift.rb::sha256 is the all-zeros placeholder; auditing offline and skipping build and test until drift's first release."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - run: brew style tstapleton/tap
+
+      - run: brew audit --strict --online tstapleton/tap/drift
+        if: steps.placeholder.outputs.skip == 'false'
+
+      - run: brew audit --strict tstapleton/tap/drift
+        if: steps.placeholder.outputs.skip == 'true'
+
+      - run: brew install --build-from-source --verbose tstapleton/tap/drift
+        if: steps.placeholder.outputs.skip == 'false'
+
+      - run: brew test --verbose tstapleton/tap/drift
+        if: steps.placeholder.outputs.skip == 'false'
