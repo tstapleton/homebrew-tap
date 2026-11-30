@@ -3,7 +3,7 @@ class Drift < Formula
   homepage "https://github.com/tstapleton/drift"
   # url and sha256 are rewritten by drift's release job on every release.
   url "https://github.com/tstapleton/drift/archive/refs/tags/v0.1.0.tar.gz"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  sha256 "8d5cb868814b6589f130ac39aaf9629ef1f42e08b3a73013719cce371e6a899e"
   license "MIT"
 
   depends_on "rust" => :build
